@@ -581,8 +581,22 @@ export abstract class McpAgent<
 
         // Ensure we have a binding of some sort
         if (bindingValue == null || typeof bindingValue !== "object") {
+          // Name the Durable Object bindings that do exist, so a mismatch
+          // with the (often implicit, defaulting to "MCP_OBJECT") `binding`
+          // option can be resolved without digging through the SDK source.
+          const durableObjectBindings = Object.entries(
+            env as Record<string, unknown>
+          )
+            .filter(([_name, value]) => isDurableObjectNamespace(value))
+            .map(([name]) => `"${name}"`);
+          const suggestion =
+            durableObjectBindings.length > 0
+              ? ` Found Durable Object bindings: ${durableObjectBindings.join(
+                  ", "
+                )}. If one of these is your McpAgent, pass its name explicitly, e.g. \`MyAgent.serve(path, { binding: ${durableObjectBindings[0]} })\`.`
+              : "";
           throw new Error(
-            `Could not find McpAgent binding for ${binding}. Did you update your wrangler configuration?`
+            `Could not find McpAgent binding for ${binding}. Did you update your wrangler configuration?${suggestion}`
           );
         }
 
